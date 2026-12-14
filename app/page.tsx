@@ -82,7 +82,7 @@ const [showPassword, setShowPassword] = useState(false);
   const [plantGoal, setPlantGoal] = useState<number | null>(null);
   const [plantCount, setPlantCount] = useState(0);
   const [weeklyPlantTypes, setWeeklyPlantTypes] = useState<string[]>([]);
-  const [showPlantTypes, setShowPlantTypes] = useState(false);
+  const [showPlantTypes, setShowPlantTypes] = useState(false);\n  const [showPlantHistory, setShowPlantHistory] = useState(false);\n  const [plantHistory, setPlantHistory] = useState<{ start: string; end: string; label: string; count: number; plants: string[] }[]>([]);\n  const [plantHistoryOffset, setPlantHistoryOffset] = useState(0);
 
   const [ironExposures, setIronExposures] = useState<IronExposure[]>([]);
   const [ironView, setIronView] = useState<IronView>("calendar");
@@ -197,68 +197,54 @@ const [showPassword, setShowPassword] = useState(false);
     return getLocalDateString(cutoff);
   }
 
-  async function loadPlantCount(currentBabyId: string) {
-    const startOfWeek = getStartOfWeek();
+  async function loadPlantHistory(currentBabyId: string, offset = 0) {
+    const weeks: { start: string; end: string; label: string; count: number; plants: string[] }[] = [];
+    const monday = new Date();
+    monday.setHours(0, 0, 0, 0);
+    const day = monday.getDay();
+    monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1) - 7 * (offset + 1));
 
-    const { data: exposures, error: exposureError } =
-      await supabase
+    for (let i = 0; i < 4; i++) {
+      const startDate = new Date(monday);
+      startDate.setDate(monday.getDate() - i * 7);
+      const endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 7);
+      const start = getLocalDateString(startDate);
+      const end = getLocalDateString(endDate);
+      const { data: exposures, error } = await supabase
         .from("food_exposures")
         .select("food_id")
         .eq("baby_id", currentBabyId)
-        .gte("eaten_at", startOfWeek);
-
-    if (exposureError) {
-      setMessage(exposureError.message);
-      return;
+        .gte("eaten_at", start)
+        .lt("eaten_at", end);
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+      const foodIds = [...new Set((exposures ?? []).map((x) => x.food_id))];
+      let plants: string[] = [];
+      if (foodIds.length) {
+        const { data: mappings, error: mappingError } = await supabase
+          .from("food_plant_types")
+          .select("plant_type_id")
+          .in("food_id", foodIds);
+        if (mappingError) { setMessage(mappingError.message); return; }
+        const ids = [...new Set((mappings ?? []).map((x) => x.plant_type_id))];
+        if (ids.length) {
+          const { data: types, error: typesError } = await supabase
+            .from("plant_types")
+            .select("id, name")
+            .in("id", ids)
+            .order("name");
+          if (typesError) { setMessage(typesError.message); return; }
+          plants = (types ?? []).map((x) => x.name);
+        }
+      }
+      const label = startDate.toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
+        " – " + new Date(endDate.getTime() - 86400000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      weeks.push({ start, end, label, count: plants.length, plants });
     }
-
-    const foodIds = [
-      ...new Set((exposures ?? []).map((exposure) => exposure.food_id)),
-    ];
-
-    if (foodIds.length === 0) {
-      setPlantCount(0);
-      setWeeklyPlantTypes([]);
-      return;
-    }
-
-    const { data: mappings, error: mappingError } =
-      await supabase
-        .from("food_plant_types")
-        .select("plant_type_id")
-        .in("food_id", foodIds);
-
-    if (mappingError) {
-      setMessage(mappingError.message);
-      return;
-    }
-
-    const plantTypeIds = [
-      ...new Set((mappings ?? []).map((mapping) => mapping.plant_type_id)),
-    ];
-
-    setPlantCount(plantTypeIds.length);
-
-    if (plantTypeIds.length === 0) {
-      setWeeklyPlantTypes([]);
-      return;
-    }
-
-    const { data: plantTypes, error: plantTypesError } =
-      await supabase
-        .from("plant_types")
-        .select("id, name")
-        .in("id", plantTypeIds)
-        .order("name");
-
-    if (plantTypesError) {
-      setMessage(plantTypesError.message);
-      return;
-    }
-
-    setWeeklyPlantTypes(
-      (plantTypes ?? []).map((plantType) => plantType.name)
-    );
+    setPlantHistory(weeks);
   }
 
   async function loadIronExposures(currentBabyId: string) {
@@ -418,7 +404,7 @@ const [showPassword, setShowPassword] = useState(false);
     checkSession();
   }, []);
 
-  const dropdownFoods = useMemo(() => {
+  useEffect(() => {\n    if (showPlantHistory && babyId) loadPlantHistory(babyId, plantHistoryOffset);\n  }, [showPlantHistory, babyId, plantHistoryOffset]);\n\n  const dropdownFoods = useMemo(() => {
     const term = foodSearch.toLowerCase().trim();
     return foods.filter(f => f.show_in_dropdown && (!term || f.name.toLowerCase().includes(term) ||
       aliases.some(a => a.food_id === f.id && a.alias.toLowerCase().includes(term))));
@@ -1329,6 +1315,31 @@ async function sendPasswordReset() {
             )}
           </div>
         )}
+
+        <div style={{ marginTop: "16px" }}>
+          <button type="button" className="secondary-button" onClick={() => setShowPlantHistory(!showPlantHistory)}>
+            {showPlantHistory ? "Hide weekly history" : "View past weeks"}
+          </button>
+          {showPlantHistory && (
+            <div style={{ marginTop: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
+              {plantHistory.map((week) => (
+                <div key={week.start} style={{ background: "white", border: "1px solid var(--border)", borderRadius: "14px", padding: "14px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                    <strong>{week.label}</strong>
+                    <strong>{week.count} / {plantGoal ?? 25} plants</strong>
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "7px", marginTop: "10px" }}>
+                    {week.plants.length ? week.plants.map((plant) => <span key={plant} style={{ background: "var(--card-soft)", border: "1px solid var(--border)", borderRadius: "999px", padding: "5px 9px", fontSize: "13px" }}>🌿 {plant}</span>) : <span className="muted">No plant types recorded.</span>}
+                  </div>
+                </div>
+              ))}
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "10px" }}>
+                <button type="button" className="secondary-button" onClick={() => setPlantHistoryOffset((n) => n + 1)}>← Older 4 weeks</button>
+                {plantHistoryOffset > 0 && <button type="button" className="secondary-button" onClick={() => setPlantHistoryOffset((n) => Math.max(0, n - 1))}>Newer 4 weeks →</button>}
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
       {!isGuest && (

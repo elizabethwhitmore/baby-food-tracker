@@ -82,7 +82,10 @@ const [showPassword, setShowPassword] = useState(false);
   const [plantGoal, setPlantGoal] = useState<number | null>(null);
   const [plantCount, setPlantCount] = useState(0);
   const [weeklyPlantTypes, setWeeklyPlantTypes] = useState<string[]>([]);
-  const [showPlantTypes, setShowPlantTypes] = useState(false);\n  const [showPlantHistory, setShowPlantHistory] = useState(false);\n  const [plantHistory, setPlantHistory] = useState<{ start: string; end: string; label: string; count: number; plants: string[] }[]>([]);\n  const [plantHistoryOffset, setPlantHistoryOffset] = useState(0);
+  const [showPlantTypes, setShowPlantTypes] = useState(false);
+  const [showPlantHistory, setShowPlantHistory] = useState(false);
+  const [plantHistory, setPlantHistory] = useState<{ start: string; end: string; label: string; count: number; plants: string[] }[]>([]);
+  const [plantHistoryOffset, setPlantHistoryOffset] = useState(0);
 
   const [ironExposures, setIronExposures] = useState<IronExposure[]>([]);
   const [ironView, setIronView] = useState<IronView>("calendar");
@@ -468,7 +471,11 @@ const [showPassword, setShowPassword] = useState(false);
     checkSession();
   }, []);
 
-  useEffect(() => {\n    if (showPlantHistory && babyId) loadPlantHistory(babyId, plantHistoryOffset);\n  }, [showPlantHistory, babyId, plantHistoryOffset]);\n\n  const dropdownFoods = useMemo(() => {
+  useEffect(() => {
+    if (showPlantHistory && babyId) loadPlantHistory(babyId, plantHistoryOffset);
+  }, [showPlantHistory, babyId, plantHistoryOffset]);
+
+  const dropdownFoods = useMemo(() => {
     const term = foodSearch.toLowerCase().trim();
     return foods.filter(f => f.show_in_dropdown && (!term || f.name.toLowerCase().includes(term) ||
       aliases.some(a => a.food_id === f.id && a.alias.toLowerCase().includes(term))));

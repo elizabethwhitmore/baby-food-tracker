@@ -669,7 +669,7 @@ export async function POST(request: Request) {
               "application/json",
           },
           body: JSON.stringify({
-            model: "gpt-5-mini",
+            model: "gpt-6.1-terra",
 
             input: [
               {

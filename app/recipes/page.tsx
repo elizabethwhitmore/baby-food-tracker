@@ -7,7 +7,7 @@ type Recipe = { id: string; household_id: string; name: string; description: str
 type Ingredient = { recipe_id: string; food_id: string };
 type Food = { id: string; name: string; show_in_dropdown: boolean };
 type Alias = { food_id: string; alias: string };
-type Preference = "" | "loved" | "liked" | "neutral" | "disliked";
+type Preference = "" | "loved" | "neutral" | "disliked";
 
 function localDate() {
   const d = new Date();
@@ -261,7 +261,7 @@ export default function RecipesPage() {
               <input id="log-date" type="date" className="field" value={date} onChange={e => setDate(e.target.value)} />
               <label className="label" htmlFor="log-preference" style={{ marginTop: 12 }}>Preference (applies to all ingredients)</label>
               <select className="select-field" id="log-preference" value={preference} onChange={e => setPreference(e.target.value as Preference)}>
-                <option value="">Not recorded</option><option value="loved">Loved</option><option value="liked">Liked</option><option value="neutral">Neutral</option><option value="disliked">Didn&apos;t like</option>
+                <option value="">Not recorded</option><option value="loved">Fuck yes ❤️</option><option value="neutral">Neutral 😐</option><option value="disliked">Gross 👎</option>
               </select>
               <label className="label" htmlFor="log-notes">Notes (optional)</label>
               <textarea className="textarea-field" id="log-notes" value={notes} onChange={e => setNotes(e.target.value)} />

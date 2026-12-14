@@ -11,8 +11,11 @@ type Exposure = {
   preference: string | null;
   notes: string | null;
   recorded_by: string | null;
+  recipe_log_id: string | null;
+  recipe_name: string | null;
 };
 type Food = { id: string; name: string; category: string | null };
+type PreferenceItem = { key: string; name: string };
 type Member = { user_id: string; display_name: string | null };
 type Range = "all" | "7" | "30";
 type View = "foods" | "history" | "preferences";
@@ -107,7 +110,7 @@ export default function HistoryPage() {
 
       const [exposureResult, foodResult, memberResult] = await Promise.all([
         supabase.from("food_exposures")
-          .select("id, food_id, eaten_at, created_at, preference, notes, recorded_by")
+          .select("id, food_id, eaten_at, created_at, preference, notes, recorded_by, recipe_log_id, recipe_name")
           .order("eaten_at", { ascending: false })
           .order("created_at", { ascending: false }),
         supabase.from("foods").select("id, name, category").order("name"),
@@ -131,11 +134,22 @@ export default function HistoryPage() {
   const filtered = useMemo(() => exposures.filter(e => inRange(e.eaten_at, range)), [exposures, range]);
 
   const preferenceFoods = useMemo(() => {
-    const collect = (preference: "loved" | "disliked") => {
-      const ids = new Set(filtered.filter(e => e.preference === preference).map(e => e.food_id));
-      return [...ids].map(id => foodMap.get(id))
-        .filter((food): food is Food => Boolean(food))
-        .sort((a, b) => a.name.localeCompare(b.name));
+    const collect = (preference: "loved" | "disliked"): PreferenceItem[] => {
+      const recipeItems = new Map<string, PreferenceItem>();
+      const foodItems = new Map<string, PreferenceItem>();
+      for (const exposure of filtered) {
+        if (exposure.preference !== preference) continue;
+        if (exposure.recipe_log_id && exposure.recipe_name) {
+          recipeItems.set(exposure.recipe_log_id, {
+            key: `recipe-${exposure.recipe_log_id}`,
+            name: exposure.recipe_name,
+          });
+        } else {
+          const food = foodMap.get(exposure.food_id);
+          if (food) foodItems.set(food.id, { key: `food-${food.id}`, name: food.name });
+        }
+      }
+      return [...recipeItems.values(), ...foodItems.values()].sort((a, b) => a.name.localeCompare(b.name));
     };
     return { loved: collect("loved"), disliked: collect("disliked") };
   }, [filtered, foodMap]);
@@ -221,7 +235,7 @@ export default function HistoryPage() {
                 <h2 className="section-title">Fuck Yes ❤️ ({preferenceFoods.loved.length})</h2>
                 {preferenceFoods.loved.length ? (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {preferenceFoods.loved.map(food => <span key={food.id} style={{ background: "var(--card-soft)", border: "1px solid var(--border)", borderRadius: 999, padding: "8px 12px" }}>{food.name}</span>)}
+                    {preferenceFoods.loved.map(item => <span key={item.key} style={{ background: "var(--card-soft)", border: "1px solid var(--border)", borderRadius: 999, padding: "8px 12px" }}>{item.name}</span>)}
                   </div>
                 ) : <p className="muted">No Fuck Yes foods in this date range yet.</p>}
               </section>
@@ -229,7 +243,7 @@ export default function HistoryPage() {
                 <h2 className="section-title">Gross 👎 ({preferenceFoods.disliked.length})</h2>
                 {preferenceFoods.disliked.length ? (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {preferenceFoods.disliked.map(food => <span key={food.id} style={{ background: "var(--card-soft)", border: "1px solid var(--border)", borderRadius: 999, padding: "8px 12px" }}>{food.name}</span>)}
+                    {preferenceFoods.disliked.map(item => <span key={item.key} style={{ background: "var(--card-soft)", border: "1px solid var(--border)", borderRadius: 999, padding: "8px 12px" }}>{item.name}</span>)}
                   </div>
                 ) : <p className="muted">No Gross foods in this date range yet.</p>}
               </section>

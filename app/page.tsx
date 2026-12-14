@@ -166,7 +166,7 @@ const [showPassword, setShowPassword] = useState(false);
       case "neutral":
         return "Neutral 😐";
       case "disliked":
-        return "Gross";
+        return "Gross 👎";
       default:
         return "";
     }
@@ -1993,7 +1993,7 @@ async function sendPasswordReset() {
                 </option>
 
                 <option value="disliked">
-                  Gross
+                  Gross 👎
                 </option>
               </select>
             </label>

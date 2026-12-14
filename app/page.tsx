@@ -160,13 +160,13 @@ const [showPassword, setShowPassword] = useState(false);
   function getPreferenceLabel(value: string | null) {
     switch (value) {
       case "loved":
-        return "Loved ❤️";
+        return "Fuck yes";
       case "liked":
-        return "Liked 🙂";
+        return "";
       case "neutral":
         return "Neutral 😐";
       case "disliked":
-        return "Didn't like 🙅‍♀️";
+        return "Yucky";
       default:
         return "";
     }
@@ -1985,11 +1985,7 @@ async function sendPasswordReset() {
                 </option>
 
                 <option value="loved">
-                  Loved ❤️
-                </option>
-
-                <option value="liked">
-                  Liked 🙂
+                  Fuck yes
                 </option>
 
                 <option value="neutral">
@@ -1997,7 +1993,7 @@ async function sendPasswordReset() {
                 </option>
 
                 <option value="disliked">
-                  Didn&apos;t like 🙅‍♀️
+                  Yucky
                 </option>
               </select>
             </label>

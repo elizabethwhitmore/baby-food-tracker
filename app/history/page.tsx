@@ -15,7 +15,7 @@ type Exposure = {
 type Food = { id: string; name: string; category: string | null };
 type Member = { user_id: string; display_name: string | null };
 type Range = "all" | "7" | "30";
-type View = "foods" | "history";
+type View = "foods" | "history" | "preferences";
 type Summary = {
   id: string;
   name: string;
@@ -53,10 +53,10 @@ function formatDate(value: string): string {
 }
 function preferenceLabel(value: string | null): string {
   switch (value) {
-    case "loved": return "Loved ❤️";
-    case "liked": return "Liked 🙂";
+    case "loved": return "Fuck yes ❤️";
+    case "liked": return "";
     case "neutral": return "Neutral 😐";
-    case "disliked": return "Didn't like 🙅‍♀️";
+    case "disliked": return "Gross 👎";
     default: return "Not rated";
   }
 }
@@ -130,6 +130,16 @@ export default function HistoryPage() {
   const memberMap = useMemo(() => new Map(members.map(m => [m.user_id, m.display_name ?? "Unknown"])), [members]);
   const filtered = useMemo(() => exposures.filter(e => inRange(e.eaten_at, range)), [exposures, range]);
 
+  const preferenceFoods = useMemo(() => {
+    const collect = (preference: "loved" | "disliked") => {
+      const ids = new Set(filtered.filter(e => e.preference === preference).map(e => e.food_id));
+      return [...ids].map(id => foodMap.get(id))
+        .filter((food): food is Food => Boolean(food))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    };
+    return { loved: collect("loved"), disliked: collect("disliked") };
+  }, [filtered, foodMap]);
+
   const summaries = useMemo(() => {
     const selected = new Set(filtered.map(e => e.food_id));
     const allByFood = new Map<string, Exposure[]>();
@@ -192,6 +202,7 @@ export default function HistoryPage() {
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button className={view === "foods" ? "primary-button" : "secondary-button"} onClick={() => setView("foods")}>📚 Food Library</button>
               <button className={view === "history" ? "primary-button" : "secondary-button"} onClick={() => setView("history")}>Complete Food History</button>
+              <button className={view === "preferences" ? "primary-button" : "secondary-button"} onClick={() => setView("preferences")}>Preferences</button>
             </div>
           </section>
           <section className="card soft">
@@ -204,7 +215,26 @@ export default function HistoryPage() {
               ))}
             </div>
           </section>
-          {view === "foods" ? (
+          {view === "preferences" ? (
+            <>
+              <section className="card">
+                <h2 className="section-title">Fuck Yes ❤️ ({preferenceFoods.loved.length})</h2>
+                {preferenceFoods.loved.length ? (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {preferenceFoods.loved.map(food => <span key={food.id} style={{ background: "var(--card-soft)", border: "1px solid var(--border)", borderRadius: 999, padding: "8px 12px" }}>{food.name}</span>)}
+                  </div>
+                ) : <p className="muted">No Fuck Yes foods in this date range yet.</p>}
+              </section>
+              <section className="card">
+                <h2 className="section-title">Gross 👎 ({preferenceFoods.disliked.length})</h2>
+                {preferenceFoods.disliked.length ? (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {preferenceFoods.disliked.map(food => <span key={food.id} style={{ background: "var(--card-soft)", border: "1px solid var(--border)", borderRadius: 999, padding: "8px 12px" }}>{food.name}</span>)}
+                  </div>
+                ) : <p className="muted">No Gross foods in this date range yet.</p>}
+              </section>
+            </>
+          ) : view === "foods" ? (
             <>
               <section className="card">
                 <h2 className="section-title">Foods Tried ({summaries.length})</h2>

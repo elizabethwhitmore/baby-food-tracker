@@ -197,6 +197,70 @@ const [showPassword, setShowPassword] = useState(false);
     return getLocalDateString(cutoff);
   }
 
+  async function loadPlantCount(currentBabyId: string) {
+    const startOfWeek = getStartOfWeek();
+
+    const { data: exposures, error: exposureError } =
+      await supabase
+        .from("food_exposures")
+        .select("food_id")
+        .eq("baby_id", currentBabyId)
+        .gte("eaten_at", startOfWeek);
+
+    if (exposureError) {
+      setMessage(exposureError.message);
+      return;
+    }
+
+    const foodIds = [
+      ...new Set((exposures ?? []).map((exposure) => exposure.food_id)),
+    ];
+
+    if (foodIds.length === 0) {
+      setPlantCount(0);
+      setWeeklyPlantTypes([]);
+      return;
+    }
+
+    const { data: mappings, error: mappingError } =
+      await supabase
+        .from("food_plant_types")
+        .select("plant_type_id")
+        .in("food_id", foodIds);
+
+    if (mappingError) {
+      setMessage(mappingError.message);
+      return;
+    }
+
+    const plantTypeIds = [
+      ...new Set((mappings ?? []).map((mapping) => mapping.plant_type_id)),
+    ];
+
+    setPlantCount(plantTypeIds.length);
+
+    if (plantTypeIds.length === 0) {
+      setWeeklyPlantTypes([]);
+      return;
+    }
+
+    const { data: plantTypes, error: plantTypesError } =
+      await supabase
+        .from("plant_types")
+        .select("id, name")
+        .in("id", plantTypeIds)
+        .order("name");
+
+    if (plantTypesError) {
+      setMessage(plantTypesError.message);
+      return;
+    }
+
+    setWeeklyPlantTypes(
+      (plantTypes ?? []).map((plantType) => plantType.name)
+    );
+  }
+
   async function loadPlantHistory(currentBabyId: string, offset = 0) {
     const weeks: { start: string; end: string; label: string; count: number; plants: string[] }[] = [];
     const monday = new Date();

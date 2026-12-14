@@ -160,7 +160,7 @@ const [showPassword, setShowPassword] = useState(false);
   function getPreferenceLabel(value: string | null) {
     switch (value) {
       case "loved":
-        return "Fuck yes";
+        return "Fuck yes ❤️";
       case "liked":
         return "";
       case "neutral":
@@ -1985,7 +1985,7 @@ async function sendPasswordReset() {
                 </option>
 
                 <option value="loved">
-                  Fuck yes
+                  Fuck yes ❤️
                 </option>
 
                 <option value="neutral">
